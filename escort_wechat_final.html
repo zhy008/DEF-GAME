@@ -1,0 +1,2847 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="x5-orientation" content="portrait">
+    <meta name="x5-fullscreen" content="true">
+    <meta name="x5-page-mode" content="app">
+    <meta name="screen-orientation" content="portrait">
+    <meta name="full-screen" content="yes">
+    <meta name="browsermode" content="application">
+    <title>护航行动 - 马年新春版</title>
+    <style>
+        /* UI元素不受缩放影响 */
+        #ui, #levelInfo, #targetInfo, #minimap, #controlHint, #copyright, #startMissionBtn {
+            transform: none !important;
+        }
+        
+        #gameContainer {
+            position: relative;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: linear-gradient(to bottom, #0a0a1a 0%, #1a1a3a 50%, #0f1f3f 100%);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+        
+        /* 菜单模式下居中 */
+        body.menu-mode {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        /* 游戏模式下的容器居中 */
+        body.game-mode {
+            display: block;
+        }
+        
+        body.game-mode #gameContainer {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+        }
+        
+        #gameContainer {
+            position: relative;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.3);
+            margin: 0 auto;
+            display: block;
+        }
+        
+        canvas {
+            display: block;
+            background: linear-gradient(to bottom, #0a1128 0%, #1a1a2e 100%);
+            border: 3px solid #00d9ff;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: #00ff88;
+            font-size: 12px;
+            text-shadow: 0 0 8px rgba(0, 255, 136, 0.8);
+            z-index: 10;
+            font-weight: bold;
+        }
+        
+        .stock-icon {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            margin: 0 2px;
+            vertical-align: middle;
+        }
+
+        #levelInfo {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #00d9ff;
+            font-size: 16px;
+            text-shadow: 0 0 8px rgba(0, 217, 255, 0.8);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 2px solid #00d9ff;
+            font-weight: bold;
+            text-align: center;
+        }
+        
+        #levelInfo > div:nth-child(2) {
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        #minimap {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            border: 2px solid #00d9ff;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.9);
+            box-shadow: 0 0 15px rgba(0, 217, 255, 0.5);
+        }
+
+        #targetInfo {
+            position: absolute;
+            top: 60px;
+            right: 10px;
+            color: #ffaa00;
+            font-size: 14px;
+            text-shadow: 0 0 8px rgba(255, 170, 0, 0.8);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #ffaa00;
+            font-weight: bold;
+        }
+        
+        #targetInfo > div:nth-child(2) {
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .warning {
+            animation: pulse 0.8s infinite;
+            color: #ff4444 !important;
+            border-color: #ff4444 !important;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.05); }
+        }
+
+        #startMissionBtn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #00ff88 0%, #00cc66 100%);
+            border: 2px solid #00ffcc;
+            color: #000;
+            padding: 15px 35px;
+            font-size: 22px;
+            cursor: pointer;
+            border-radius: 12px;
+            font-weight: bold;
+            box-shadow: 0 0 25px rgba(0, 255, 136, 0.8);
+            z-index: 150;
+            display: none;
+            animation: breathe 2s infinite;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.05); }
+        }
+
+        #startMissionBtn:hover {
+            background: linear-gradient(135deg, #00ffcc 0%, #00ff88 100%);
+            box-shadow: 0 0 40px rgba(0, 255, 204, 1);
+        }
+
+        #respawnNotice {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px 60px;
+            border-radius: 15px;
+            border: 3px solid #00d9ff;
+            color: #00d9ff;
+            font-size: 24px;
+            font-weight: bold;
+            display: none;
+            z-index: 50;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.8);
+            pointer-events: none; /* 不再需要交互 */
+            opacity: 0; /* 完全隐藏 */
+        }
+
+        #controlHint {
+            position: absolute;
+            bottom: 40px;
+            right: 10px;
+            color: #00d9ff;
+            font-size: 11px;
+            text-shadow: 0 0 5px rgba(0, 217, 255, 0.8);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 2px solid #00d9ff;
+            text-align: center;
+        }
+        
+        #copyright {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            color: #888;
+            font-size: 11px;
+            text-align: right;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+        
+        #menuScreen, #levelSelect, #defeat, #levelComplete, #leaderboard {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 40px 60px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+            border: 3px solid #00d9ff;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            z-index: 100;
+            max-height: 90vh;
+            min-width: 900px;
+            max-width: 1200px;
+            overflow-y: auto;
+        }
+
+        #menuScreen {
+            display: block;
+            padding: 20px 40px 30px 40px;
+            position: relative;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        #menuScreen::before {
+            content: "🏮";
+            position: absolute;
+            top: 10px;
+            left: 20px;
+            font-size: 35px;
+            animation: swing 3s ease-in-out infinite;
+        }
+        
+        #menuScreen::after {
+            content: "🏮";
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            font-size: 35px;
+            animation: swing 3s ease-in-out infinite 1.5s;
+        }
+        
+        @keyframes swing {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+
+        #menuScreen .intro-text {
+            width: 100%;
+            max-width: 900px;
+            margin: 15px auto 10px auto;
+        }
+
+        #menuScreen .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            width: 100%;
+            margin: 0 auto;
+            text-align: left;
+            max-width: 900px;
+        }
+
+        #menuScreen .feature-item {
+            background: rgba(0, 60, 90, 0.4);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 217, 255, 0.3);
+        }
+
+        #menuScreen .feature-title {
+            color: #00d9ff;
+            font-weight: bold;
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
+
+        #menuScreen .feature-desc {
+            color: #aaa;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        h1 {
+            color: #00d9ff;
+            font-size: 40px;
+            margin: 10px 0 10px 0;
+            text-shadow: 0 0 20px rgba(0, 217, 255, 0.8);
+        }
+        
+        #defeat h1 {
+            color: #ff4444;
+            text-shadow: 0 0 20px rgba(255, 68, 68, 0.8);
+        }
+        
+        #levelComplete h1 {
+            color: #00ff88;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.8);
+        }
+
+        p {
+            color: #ffffff;
+            font-size: 18px;
+            margin: 10px 0;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #00d9ff 0%, #0099cc 100%);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            font-size: 18px;
+            cursor: pointer;
+            border-radius: 8px;
+            margin: 6px;
+            transition: all 0.3s;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0, 217, 255, 0.4);
+            position: relative;
+            z-index: 1;
+        }
+        
+        button:hover {
+            background: linear-gradient(135deg, #00ffcc 0%, #00d9ff 100%);
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0, 217, 255, 0.6);
+        }
+
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+            max-width: 900px;
+        }
+
+        .level-card {
+            background: rgba(0, 40, 60, 0.6);
+            border: 2px solid #00d9ff;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .level-card:hover:not(.locked) {
+            background: rgba(0, 60, 90, 0.8);
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.6);
+        }
+
+        .level-card.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+            border-color: #666;
+        }
+
+        .level-card.completed {
+            border-color: #00ff88;
+        }
+
+        .level-title {
+            color: #00d9ff;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .level-desc {
+            color: #aaa;
+            font-size: 12px;
+            margin: 5px 0;
+        }
+
+        .level-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px;
+            margin-top: 8px;
+            font-size: 10px;
+        }
+
+        .stat-item {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 3px;
+            border-radius: 5px;
+            color: #aaa;
+        }
+
+        .stat-value {
+            color: #00d9ff;
+            font-weight: bold;
+        }
+
+        .difficulty {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 5px;
+            font-size: 11px;
+            margin-top: 6px;
+        }
+
+        .difficulty.easy { background: #00ff88; color: #000; }
+        .difficulty.medium { background: #ffaa00; color: #000; }
+        .difficulty.hard { background: #ff4444; color: #fff; }
+        .difficulty.extreme { background: #ff00ff; color: #fff; }
+
+        .star {
+            color: #ffd700;
+            font-size: 18px;
+            margin: 0 2px;
+        }
+
+        #tutorial {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            border: 3px solid #ffaa00;
+            color: #ffaa00;
+            font-size: 18px;
+            text-align: center;
+            display: none;
+            z-index: 200;
+            max-width: 700px;
+        }
+
+        /* 排行榜样式 */
+        .leaderboard-table {
+            width: 100%;
+            max-width: 800px;
+            margin: 20px auto;
+            border-collapse: collapse;
+        }
+
+        .leaderboard-table th {
+            background: rgba(0, 217, 255, 0.2);
+            color: #00d9ff;
+            padding: 12px;
+            border: 1px solid rgba(0, 217, 255, 0.3);
+            font-size: 16px;
+        }
+
+        .leaderboard-table td {
+            padding: 10px;
+            border: 1px solid rgba(0, 217, 255, 0.2);
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .leaderboard-table tr:nth-child(even) {
+            background: rgba(0, 60, 90, 0.2);
+        }
+
+        .leaderboard-table tr:hover {
+            background: rgba(0, 217, 255, 0.1);
+        }
+
+        .rank-1 { color: #ffd700 !important; font-weight: bold; }
+        .rank-2 { color: #c0c0c0 !important; font-weight: bold; }
+        .rank-3 { color: #cd7f32 !important; font-weight: bold; }
+
+        .current-record {
+            background: rgba(0, 255, 136, 0.2) !important;
+            border: 2px solid #00ff88 !important;
+        }
+
+        /* 机型选择样式 */
+        #aircraftSelect {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 40px 60px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+            border: 3px solid #00d9ff;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            z-index: 100;
+            max-width: 900px;
+        }
+
+        .aircraft-card {
+            background: rgba(0, 40, 60, 0.6);
+            border: 3px solid #666;
+            border-radius: 15px;
+            padding: 30px 35px;
+            cursor: pointer;
+            transition: all 0.3s;
+            aspect-ratio: 4 / 3;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .aircraft-card:hover {
+            border-color: #00d9ff;
+            background: rgba(0, 60, 90, 0.8);
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 217, 255, 0.4);
+        }
+
+        .aircraft-card.selected {
+            border-color: #00ff88;
+            background: rgba(0, 80, 60, 0.8);
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.6);
+        }
+
+        .aircraft-title {
+            color: #00d9ff;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .aircraft-stats {
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .stat-row span {
+            width: 60px;
+            color: #aaa;
+        }
+
+        .stat-bar {
+            flex: 1;
+            height: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .stat-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d9ff, #00ffcc);
+            transition: width 0.3s;
+        }
+
+        .stat-fill.stat-high {
+            background: linear-gradient(90deg, #00ff88, #00ffcc);
+        }
+
+        .stat-fill.stat-low {
+            background: linear-gradient(90deg, #ffaa00, #ff6600);
+        }
+
+        .aircraft-desc {
+            color: #aaa;
+            font-size: 14px;
+            margin: 15px 0;
+        }
+
+        .aircraft-tip {
+            color: #00d9ff;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(0, 217, 255, 0.1);
+            border-radius: 8px;
+        }
+
+
+        /* 移动端虚拟控制 */
+        .mobile-controls {
+            display: none;
+            position: fixed;
+            z-index: 10000;
+        }
+        
+        /* 虚拟摇杆 */
+        .joystick-container {
+            position: fixed;
+            bottom: 80px;
+            left: 30px;
+            width: 120px;
+            height: 120px;
+        }
+        
+        .joystick-base {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: rgba(0, 217, 255, 0.2);
+            border: 3px solid rgba(0, 217, 255, 0.5);
+        }
+        
+        .joystick-stick {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(0, 217, 255, 0.8);
+            border: 3px solid #00d9ff;
+            left: 35px;
+            top: 35px;
+            box-shadow: 0 0 15px rgba(0, 217, 255, 0.6);
+        }
+        
+        /* 虚拟按钮 */
+        .mobile-btn {
+            position: fixed;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(0, 255, 136, 0.3);
+            border: 3px solid rgba(0, 255, 136, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #00ff88;
+            font-size: 20px;
+            font-weight: bold;
+            user-select: none;
+            z-index: 10000;
+        }
+        
+        .mobile-btn:active {
+            background: rgba(0, 255, 136, 0.6);
+            transform: scale(0.95);
+        }
+        
+        #respawnBtnMobile {
+            bottom: 120px;
+            right: 30px;
+        }
+        
+        #menuBtnMobile {
+            bottom: 30px;
+            right: 30px;
+        }
+        
+        /* 双摇杆 */
+        .joystick-container-2 {
+            position: fixed;
+            bottom: 80px;
+            right: 170px;
+            width: 120px;
+            height: 120px;
+        }
+        
+        /* 移动端UI优化 */
+        @media (max-width: 768px) {
+            #ui {
+                font-size: 10px;
+                padding: 4px;
+            }
+            
+            #levelInfo {
+                font-size: 12px;
+                padding: 4px 8px;
+            }
+            
+            #targetInfo {
+                font-size: 11px;
+                padding: 4px;
+            }
+            
+            #controlHint {
+                display: none;
+            }
+            
+            #copyright {
+                font-size: 9px;
+            }
+            
+            .stock-icon {
+                width: 10px;
+                height: 10px;
+            }
+        }
+
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <canvas id="minimap"></canvas>
+        
+        <div id="ui">
+            <div>关卡 <span id="currentLevel">1</span>/15</div>
+            <div>库存: <span id="aircraftStock"></span></div>
+            <div>护盾: <span id="targetHealth">100</span>%</div>
+            <div>已拦截: <span id="destroyed">0</span>/<span id="total">1</span></div>
+            <div>用时: <span id="elapsedTime">0</span>s</div>
+            <div id="dualControl" style="display:none; color: #ffaa00;">双机模式</div>
+        </div>
+
+        <div id="levelInfo">
+            <div id="levelName">关卡名称</div>
+            <div style="font-size: 14px; margin-top: 5px;" id="levelObjective">任务目标</div>
+        </div>
+
+        <div id="targetInfo">
+            <div>最近敌机: <span id="closestEnemy">0</span>m</div>
+            <div style="font-size: 14px; margin-top: 5px;">
+                拦截距离: <span id="interceptDistance">250</span>m
+            </div>
+        </div>
+
+        <button id="startMissionBtn">开始任务</button>
+
+        <div id="respawnNotice">
+            战机损毁！<br>
+            <button id="respawnBtn" style="margin-top: 15px; font-size: 20px;">重新起飞 (空格)</button>
+        </div>
+
+        <div id="controlHint">
+            单机：WASD 移动 | R 快速重生 | ESC 菜单<br>
+            <span id="dualHint" style="display:none;">双机：WASD=1号机 ↑↓←→=2号机 | R 快速重生 | ESC 菜单</span>
+        </div>
+        
+        <div id="copyright">
+            Copyright Reserved by Panyauto
+        </div>
+        
+        <!-- 移动端虚拟控制 -->
+        <div id="mobileControls" class="mobile-controls">
+            <div class="joystick-container" id="joystick1">
+                <div class="joystick-base"></div>
+                <div class="joystick-stick" id="stick1"></div>
+            </div>
+            
+            <div class="joystick-container joystick-container-2" id="joystick2" style="display:none;">
+                <div class="joystick-base" style="border-color: rgba(0, 255, 204, 0.5); background: rgba(0, 255, 204, 0.2);"></div>
+                <div class="joystick-stick" id="stick2" style="border-color: #00ffcc; background: rgba(0, 255, 204, 0.8);"></div>
+            </div>
+            
+            <div class="mobile-btn" id="respawnBtnMobile">R</div>
+            <div class="mobile-btn" id="menuBtnMobile">⚙️</div>
+        </div>
+
+
+        <div id="tutorial">
+            <div id="tutorialText"></div>
+            <button id="closeTutorialBtn">我准备好了</button>
+        </div>
+
+        <div id="menuScreen">
+            <h1>🐴 护航行动 - 马年新春版 🧧</h1>
+            <p style="font-size: 18px; color: #aaa; margin: 5px 0;">机对机拦截入侵敌机，保卫要地</p>
+            <p style="font-size: 20px; color: #ff6666; margin: 8px 0;">🏮 15个关卡 · 超大地图 · 双机操控 🏮</p>
+            <button id="mainStartBtn" style="margin: 15px 10px; font-size: 22px; padding: 15px 50px;">开始游戏</button>
+            <button id="viewLeaderboardBtn" style="margin: 15px 10px; font-size: 18px; padding: 12px 35px;">查看排行榜</button>
+            
+            <div class="intro-text">
+                <div class="feature-grid">
+                    <div class="feature-item">
+                        <div class="feature-title">🗺️ 超大战场</div>
+                        <div class="feature-desc">地图尺寸翻倍，更广阔的空域</div>
+                    </div>
+                    
+                    <div class="feature-item">
+                        <div class="feature-title">✈️ 双机操控</div>
+                        <div class="feature-desc">关11解锁，WASD+方向键同时操作</div>
+                    </div>
+                    
+                    <div class="feature-item">
+                        <div class="feature-title">🏆 全局排行</div>
+                        <div class="feature-desc">重试次数+用时排名，挑战极限</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="levelSelect">
+            <h1>选择关卡</h1>
+            <div class="level-grid" id="levelGrid"></div>
+            <button id="backToMenuBtn">返回菜单</button>
+        </div>
+
+
+        <div id="aircraftSelect">
+            <h1>选择机型</h1>
+            <p style="color: #aaa;">不同机型有不同的特性，根据你的风格选择！</p>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin: 30px auto; max-width: 1000px;">
+                <!-- 穿越机型 -->
+                <div class="aircraft-card" id="droneCard" onclick="selectAircraft('drone')">
+                    <div class="aircraft-title">🚁 穿越机型</div>
+                    <div class="aircraft-stats">
+                        <div class="stat-row">
+                            <span>速度:</span>
+                            <div class="stat-bar">
+                                <div class="stat-fill" style="width: 66%;"></div>
+                            </div>
+                        </div>
+                        <div class="stat-row">
+                            <span>转向:</span>
+                            <div class="stat-bar">
+                                <div class="stat-fill" style="width: 66%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="aircraft-desc">平衡型 | 标准速度 | 标准转向</div>
+                    <div class="aircraft-tip">灵活机动，适合精准拦截</div>
+                </div>
+                
+                <!-- 火箭机型 -->
+                <div class="aircraft-card" id="rocketCard" onclick="selectAircraft('rocket')">
+                    <div class="aircraft-title">🚀 火箭机型</div>
+                    <div class="aircraft-stats">
+                        <div class="stat-row">
+                            <span>速度:</span>
+                            <div class="stat-bar">
+                                <div class="stat-fill stat-high" style="width: 100%;"></div>
+                            </div>
+                        </div>
+                        <div class="stat-row">
+                            <span>转向:</span>
+                            <div class="stat-bar">
+                                <div class="stat-fill stat-low" style="width: 40%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="aircraft-desc">高速型 | 速度+50% | 转向-40%</div>
+                    <div class="aircraft-tip">极速追击，考验预判能力</div>
+                </div>
+            </div>
+            
+            <button id="confirmAircraftBtn" style="font-size: 20px; padding: 15px 40px;">确认选择</button>
+            <button id="backToLevelSelectBtn" style="margin-left: 10px;">返回关卡</button>
+        </div>
+
+        <div id="defeat">
+            <h1>任务失败</h1>
+            <p id="defeatReason" style="color: #ff6666; font-size: 18px; margin: 15px 0;">目标被摧毁！</p>
+            
+            <div id="encouragement" style="background: rgba(0, 100, 150, 0.3); padding: 15px; border-radius: 10px; margin: 20px 0; border-left: 4px solid #00d9ff;">
+                <p style="color: #00ffcc; font-size: 16px; margin: 5px 0;">💪 <span id="encourageText">别气馁！每次失败都是进步的开始</span></p>
+                <p id="tipText" style="color: #ffaa00; font-size: 14px; margin: 5px 0;">💡 提示：试试提前预判敌机路线</p>
+            </div>
+            
+            <p>通过关卡: <span id="defeatLevel">0</span> / 15</p>
+            <p>总用时: <span id="defeatTotalTime">0</span>秒</p>
+            <button id="restartBtn1" style="font-size: 20px; padding: 12px 30px;">🔄 重试（空格）</button>
+            <button id="toLevelSelectBtn1">关卡选择</button>
+            <button id="saveRecordBtn">保存记录</button>
+        </div>
+        
+        <div id="levelComplete">
+            <h1>关卡完成！</h1>
+            <p>用时: <span id="completeTime">0</span>秒</p>
+            <p>目标护盾: <span id="finalShield">100</span>%</p>
+            <p>总进度: <span id="progressLevel">0</span> / 15 关</p>
+            <p>累计用时: <span id="cumulativeTime">0</span>秒</p>
+            <div id="stars"></div>
+            <button id="nextLevelBtn">下一关</button>
+            <button id="restartBtn2">重试当前关</button>
+            <button id="toLevelSelectBtn2">关卡选择</button>
+        </div>
+
+        <div id="leaderboard">
+            <h1>🏆 排行榜 🏆</h1>
+            <p style="color: #aaa; font-size: 16px;">前20名 · 优先按重试次数排序 · 其次按通过关卡数和完成时间排序</p>
+            <table class="leaderboard-table">
+                <thead>
+                    <tr>
+                        <th>排名</th>
+                        <th>玩家ID</th>
+                        <th>通过关卡</th>
+                        <th>总用时</th>
+                        <th>重试次数</th>
+                        <th>日期</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboardBody">
+                </tbody>
+            </table>
+            <button id="closeLeaderboardBtn">返回</button>
+            <button id="clearLeaderboardBtn" style="background: #ff4444;">清空记录</button>
+        </div>
+    </div>
+
+    <script>
+        const LEVELS = [
+            // 关1-3:基础教学
+            {
+                id: 1, name: "基础训练", objective: "学习操作和转向", difficulty: "easy",
+                canvasWidth: 1000, canvasHeight: 700, minimapSize: 200,
+                targetPosition: 'bottom', interceptDistance: 180, 
+                playerSpeed: 3, playerTurnSpeed: 0.15, aircraftStock: Infinity,
+                dualControl: false,
+                enemies: [{speed: 0.6, evadeLevel: 0, spawnSide: 'top', turnSpeed: 0.12, disguised: false}],
+                tutorial: "新版本特性！\n\n1. 飞机转向有延迟（速度已降低,更有策略性）\n2. 按R键主动重生（消耗1架库存飞机）\n3. 飞机库存耗尽=失败\n4. 快捷键:空格=开始任务/重生/下一关\n\n使用WASD移动,注意预判转向！"
+            },
+            {
+                id: 2, name: "转向考验", objective: "掌握转向时机", difficulty: "easy",
+                canvasWidth: 1050, canvasHeight: 750, minimapSize: 210,
+                targetPosition: 'bottom', interceptDistance: 200,
+                playerSpeed: 3.2, playerTurnSpeed: 0.15, aircraftStock: Infinity,
+                dualControl: false,
+                enemies: [{speed: 0.7, evadeLevel: 0, spawnSide: 'top', turnSpeed: 0.12, disguised: false}],
+                tutorial: "飞机库存:无限（教学关卡）\n\n策略:提前预判敌机路线,一次命中！\n如果错过,按R键重生比掉头追更快。"
+            },
+            {
+                id: 3, name: "四面防御", objective: "中心守卫", difficulty: "medium",
+                canvasWidth: 1100, canvasHeight: 800, minimapSize: 220,
+                targetPosition: 'center', interceptDistance: 220,
+                playerSpeed: 3.5, playerTurnSpeed: 0.18, aircraftStock: Infinity,
+                dualControl: false,
+                enemies: [
+                    {speed: 0.65, evadeLevel: 0, spawnSide: 'random', turnSpeed: 0.12, disguised: false},
+                    {speed: 0.7, evadeLevel: 0, spawnSide: 'random', turnSpeed: 0.12, disguised: false}
+                ],
+                tutorial: "2架敌机从四面来袭！\n\n转向延迟在这里更关键,规划好路线！\n\n按空格键可快速操作。"
+            },
+            
+            // 关4-7:中等难度 + 飞机库存限制
+            {
+                id: 4, name: "双重威胁", objective: "应对2架快速敌机", difficulty: "medium",
+                canvasWidth: 1150, canvasHeight: 850, minimapSize: 230,
+                targetPosition: 'center', interceptDistance: 240,
+                playerSpeed: 3.8, playerTurnSpeed: 0.16, aircraftStock: 8,
+                dualControl: false,
+                enemies: [
+                    {speed: 0.9, evadeLevel: 0, spawnSide: 'random', turnSpeed: 0.12, disguised: false},
+                    {speed: 0.85, evadeLevel: 0, spawnSide: 'random', turnSpeed: 0.12, disguised: false}
+                ],
+                tutorial: "库存飞机:8架（新机制！）\n\n每次损毁或主动重生消耗1架\n库存耗尽=任务失败\n\n策略:减少无意义的重生！"
+            },
+            {
+                id: 5, name: "高速突袭", objective: "极速拦截", difficulty: "medium",
+                canvasWidth: 1200, canvasHeight: 900, minimapSize: 240,
+                targetPosition: 'center', interceptDistance: 260,
+                playerSpeed: 4, playerTurnSpeed: 0.16, aircraftStock: 7,
+                dualControl: false,
+                enemies: [
+                    {speed: 1.3, evadeLevel: 0, spawnSide: 'random', turnSpeed: 0.13, disguised: false},
+                    {speed: 1.2, evadeLevel: 0, spawnSide: 'random', turnSpeed: 0.13, disguised: false}
+                ],
+                tutorial: "库存飞机:7架\n\n敌机速度提升！必须快速反应！"
+            },
+            {
+                id: 6, name: "智能规避", objective: "敌机会躲避", difficulty: "medium",
+                canvasWidth: 1250, canvasHeight: 950, minimapSize: 250,
+                targetPosition: 'center', interceptDistance: 280,
+                playerSpeed: 4.2, playerTurnSpeed: 0.17, aircraftStock: 6,
+                dualControl: false,
+                enemies: [
+                    {speed: 1.1, evadeLevel: 1, spawnSide: 'random', turnSpeed: 0.14, disguised: false},
+                    {speed: 1.15, evadeLevel: 1, spawnSide: 'random', turnSpeed: 0.14, disguised: false}
+                ],
+                tutorial: "库存飞机:6架\n\n敌机现在会躲避！接近时会横向移动。"
+            },
+            {
+                id: 7, name: "三机围攻", objective: "应对3架敌机", difficulty: "hard",
+                canvasWidth: 1300, canvasHeight: 1000, minimapSize: 260,
+                targetPosition: 'center', interceptDistance: 400,
+                playerSpeed: 4.5, playerTurnSpeed: 0.17, aircraftStock: 6,
+                dualControl: false,
+                enemies: [
+                    {speed: 1.2, evadeLevel: 1, spawnSide: 'random', turnSpeed: 0.14, disguised: false},
+                    {speed: 1.15, evadeLevel: 1, spawnSide: 'random', turnSpeed: 0.14, disguised: false},
+                    {speed: 1.25, evadeLevel: 1, spawnSide: 'random', turnSpeed: 0.14, disguised: false}
+                ],
+                tutorial: "库存飞机:6架 | 3架敌机\n\n策略性使用R键重生！"
+            },
+            
+            // 关8-10:困难级 + 伪装敌机
+            {
+                id: 8, name: "迷雾侦察", objective: "伪装敌机首次出现", difficulty: "hard",
+                canvasWidth: 1350, canvasHeight: 1000, minimapSize: 270,
+                targetPosition: 'center', interceptDistance: 320,
+                playerSpeed: 4.8, playerTurnSpeed: 0.18, aircraftStock: 5,
+                dualControl: false,
+                disguiseDistance: 400,
+                enemies: [
+                    {speed: 1.4, evadeLevel: 2, spawnSide: 'random', turnSpeed: 0.15, disguised: true},
+                    {speed: 1.35, evadeLevel: 2, spawnSide: 'random', turnSpeed: 0.15, disguised: true},
+                    {speed: 1.45, evadeLevel: 2, spawnSide: 'random', turnSpeed: 0.15, disguised: true}
+                ],
+                tutorial: "库存飞机:5架 | 新机制:伪装敌机！\n\n远处的敌机会闪烁（疑似目标）\n需要靠近500m或等待接近才能确认\n\n策略:侦察 vs 防守？"
+            },
+            {
+                id: 9, name: "迷雾围攻", objective: "4架伪装敌机", difficulty: "hard",
+                canvasWidth: 1400, canvasHeight: 1000, minimapSize: 280,
+                targetPosition: 'center', interceptDistance: 340,
+                playerSpeed: 5, playerTurnSpeed: 0.18, aircraftStock: 5,
+                dualControl: false,
+                disguiseDistance: 420,
+                enemies: [
+                    {speed: 1.5, evadeLevel: 2, spawnSide: 'random', turnSpeed: 0.15, disguised: true},
+                    {speed: 1.45, evadeLevel: 2, spawnSide: 'random', turnSpeed: 0.15, disguised: true},
+                    {speed: 1.4, evadeLevel: 2, spawnSide: 'random', turnSpeed: 0.15, disguised: true},
+                    {speed: 1.55, evadeLevel: 2, spawnSide: 'random', turnSpeed: 0.15, disguised: true}
+                ],
+                tutorial: "库存飞机:5架 | 4架伪装敌机\n\n侦察距离:520m\n\n策略:派一架侦察,一架防守？"
+            },
+            {
+                id: 10, name: "迷雾大师", objective: "顶级AI+伪装", difficulty: "hard",
+                canvasWidth: 1450, canvasHeight: 1000, minimapSize: 290,
+                targetPosition: 'center', interceptDistance: 360,
+                playerSpeed: 5.2, playerTurnSpeed: 0.19, aircraftStock: 4,
+                dualControl: false,
+                disguiseDistance: 450,
+                enemies: [
+                    {speed: 1.5, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.16, disguised: true},
+                    {speed: 1.55, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.16, disguised: true},
+                    {speed: 1.45, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.16, disguised: true},
+                    {speed: 1.6, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.16, disguised: true}
+                ],
+                tutorial: "库存飞机:4架 | 侦察距离:550m\n\n顶级躲避AI！曲线机动、预判性规避。\n需要找破绽！"
+            },
+            
+            // 关11-15:双机操控 + 极限难度 + 伪装
+            {
+                id: 11, name: "双机编队", objective: "学习双机操控", difficulty: "hard",
+                canvasWidth: 1500, canvasHeight: 1000, minimapSize: 300,
+                targetPosition: 'center', interceptDistance: 380,
+                playerSpeed: 5, playerTurnSpeed: 0.19, aircraftStock: 8,
+                dualControl: true,
+                disguiseDistance: 500,
+                enemies: [
+                    {speed: 1.2, evadeLevel: 1, spawnSide: 'random', turnSpeed: 0.14, disguised: true},
+                    {speed: 1.25, evadeLevel: 1, spawnSide: 'random', turnSpeed: 0.14, disguised: true},
+                    {speed: 1.3, evadeLevel: 1, spawnSide: 'random', turnSpeed: 0.14, disguised: true}
+                ],
+                tutorial: "双机操控解锁！库存:8架（含2架初始）\n\nWASD=1号机 | ↑↓←→=2号机\nR=同时重生（消耗2架库存）\n\n策略:一架侦察,一架守卫！"
+            },
+            {
+                id: 12, name: "双机协同", objective: "双机配合", difficulty: "extreme",
+                canvasWidth: 1550, canvasHeight: 1000, minimapSize: 310,
+                targetPosition: 'center', interceptDistance: 400,
+                playerSpeed: 5.5, playerTurnSpeed: 0.20, aircraftStock: 8,
+                dualControl: true,
+                disguiseDistance: 550,
+                enemies: [
+                    {speed: 1.6, evadeLevel: 2, spawnSide: 'random', turnSpeed: 0.16, disguised: true},
+                    {speed: 1.55, evadeLevel: 2, spawnSide: 'random', turnSpeed: 0.16, disguised: true},
+                    {speed: 1.65, evadeLevel: 2, spawnSide: 'random', turnSpeed: 0.16, disguised: true},
+                    {speed: 1.6, evadeLevel: 2, spawnSide: 'random', turnSpeed: 0.16, disguised: true}
+                ],
+                tutorial: "库存:8架 | 4架伪装敌机 | 侦察:650m\n\n分工:一架追击,一架守卫！"
+            },
+            {
+                id: 13, name: "五机狂潮", objective: "5架敌机", difficulty: "extreme",
+                canvasWidth: 1600, canvasHeight: 1000, minimapSize: 320,
+                targetPosition: 'center', interceptDistance: 420,
+                playerSpeed: 5.8, playerTurnSpeed: 0.20, aircraftStock: 8,
+                dualControl: true,
+                disguiseDistance: 600,
+                enemies: [
+                    {speed: 1.7, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.17, disguised: true},
+                    {speed: 1.65, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.17, disguised: true},
+                    {speed: 1.75, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.17, disguised: true},
+                    {speed: 1.65, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.17, disguised: true},
+                    {speed: 1.8, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.17, disguised: true}
+                ],
+                tutorial: "库存:8架 | 5架顶级敌机 | 侦察:700m\n\n极速+顶级躲避+伪装。双机终极考验！"
+            },
+            {
+                id: 14, name: "地狱之门", objective: "6架敌机", difficulty: "extreme",
+                canvasWidth: 1650, canvasHeight: 1000, minimapSize: 330,
+                targetPosition: 'center', interceptDistance: 440,
+                playerSpeed: 6, playerTurnSpeed: 0.21, aircraftStock: 7,
+                dualControl: true,
+                disguiseDistance: 650,
+                enemies: [
+                    {speed: 1.8, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.17, disguised: true},
+                    {speed: 1.75, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.17, disguised: true},
+                    {speed: 1.85, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.17, disguised: true},
+                    {speed: 1.75, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.17, disguised: true},
+                    {speed: 1.9, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.17, disguised: true},
+                    {speed: 1.8, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.17, disguised: true}
+                ],
+                tutorial: "库存:7架 | 6架地狱敌机 | 侦察:750m\n\n倒数第二关！"
+            },
+            {
+                id: 15, name: "终极审判", objective: "最终挑战", difficulty: "extreme",
+                canvasWidth: 1700, canvasHeight: 1000, minimapSize: 340,
+                targetPosition: 'center', interceptDistance: 460,
+                playerSpeed: 6.2, playerTurnSpeed: 0.21, aircraftStock: 7,
+                dualControl: true,
+                disguiseDistance: 700,
+                enemies: [
+                    {speed: 2.0, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.18, disguised: true},
+                    {speed: 1.9, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.18, disguised: true},
+                    {speed: 2.05, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.18, disguised: true},
+                    {speed: 1.95, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.18, disguised: true},
+                    {speed: 2.1, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.18, disguised: true},
+                    {speed: 2.0, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.18, disguised: true},
+                    {speed: 1.9, evadeLevel: 3, spawnSide: 'random', turnSpeed: 0.18, disguised: true}
+                ],
+                tutorial: "终极审判！库存:7架 | 7架终极敌机 | 侦察:800m\n\n极限速度、顶级AI、超远伪装。\n\n能通关的都是传说！"
+            }
+        ];
+        let unlockedLevels = 1;
+        let levelStars = new Array(15).fill(0);
+        let gameState = 'menu';
+        let animationId = null;
+        let missionStarted = false;
+        let defeat = false;
+        let startTime = 0;
+        let levelStartTime = 0;
+        let cumulativeTime = 0;
+        let aircraftStock = Infinity; // 飞机库存
+        let retryCount = 0; // 重试次数
+
+        // 机型选择
+        let selectedAircraftType = 'drone'; // 'drone' 或 'rocket'
+        const AIRCRAFT_TYPES = {
+            drone: {
+                name: '穿越机型',
+                speedMultiplier: 1.0,
+                turnSpeedMultiplier: 1.0,
+                description: '平衡型 | 标准速度 | 标准转向'
+            },
+            rocket: {
+                name: '火箭机型',
+                speedMultiplier: 1.5,
+                turnSpeedMultiplier: 0.6,
+                description: '高速型 | 速度+50% | 转向-40%'
+            }
+        };
+
+        let canvas, ctx, minimapCanvas, minimapCtx;
+        let players = [];
+        let target, enemies, particles, stars;
+        let keys = {};
+        let interceptLineDistance = 0;
+        let respawning = false;
+        let destroyedEnemies = 0;
+        let totalEnemies = 0;
+        let dualControlEnabled = false;
+        let disguiseDistance = 0; // 伪装距离
+
+        function init() {
+            console.log('=== Init开始执行 ===');
+            
+            // 初始设置为菜单模式
+            document.body.className = 'menu-mode';
+            
+            try {
+                canvas = document.getElementById('gameCanvas');
+                ctx = canvas.getContext('2d');
+                minimapCanvas = document.getElementById('minimap');
+                minimapCtx = minimapCanvas.getContext('2d');
+                console.log('Canvas初始化成功');
+                
+                loadProgress();
+                console.log('进度加载完成');
+                
+                renderLevelSelect();
+                console.log('关卡渲染完成');
+                
+                // 绑定所有按钮
+                const mainStartBtn = document.getElementById('mainStartBtn');
+                console.log('找到mainStartBtn:', !!mainStartBtn);
+                if (mainStartBtn) {
+                    mainStartBtn.onclick = function() {
+                        console.log('=== 主菜单开始按钮被点击 ===');
+                        showAircraftSelect();
+                    };
+                    console.log('mainStartBtn事件已绑定');
+                }
+                
+                const viewLeaderboardBtn = document.getElementById('viewLeaderboardBtn');
+                if (viewLeaderboardBtn) {
+                    viewLeaderboardBtn.onclick = showLeaderboard;
+                }
+                
+                const startMissionBtn = document.getElementById('startMissionBtn');
+                if (startMissionBtn) {
+                    startMissionBtn.onclick = startMission;
+                }
+                
+                const closeTutorialBtn = document.getElementById('closeTutorialBtn');
+                if (closeTutorialBtn) {
+                    closeTutorialBtn.onclick = closeTutorial;
+                }
+                
+                const backToMenuBtn = document.getElementById('backToMenuBtn');
+                if (backToMenuBtn) {
+                    backToMenuBtn.onclick = showMenu;
+                }
+                
+                const restartBtn1 = document.getElementById('restartBtn1');
+                if (restartBtn1) {
+                    restartBtn1.onclick = restartLevel;
+                }
+                
+                const restartBtn2 = document.getElementById('restartBtn2');
+                if (restartBtn2) {
+                    restartBtn2.onclick = restartLevel;
+                }
+                
+                const toLevelSelectBtn1 = document.getElementById('toLevelSelectBtn1');
+                if (toLevelSelectBtn1) {
+                    toLevelSelectBtn1.onclick = showLevelSelect;
+                }
+                
+                const toLevelSelectBtn2 = document.getElementById('toLevelSelectBtn2');
+                if (toLevelSelectBtn2) {
+                    toLevelSelectBtn2.onclick = showLevelSelect;
+                }
+                
+                const nextLevelBtn = document.getElementById('nextLevelBtn');
+                if (nextLevelBtn) {
+                    nextLevelBtn.onclick = nextLevel;
+                }
+                
+                const respawnBtn = document.getElementById('respawnBtn');
+                if (respawnBtn) {
+                    respawnBtn.onclick = respawnPlayer;
+                }
+                
+                const saveRecordBtn = document.getElementById('saveRecordBtn');
+                if (saveRecordBtn) {
+                    saveRecordBtn.onclick = saveToLeaderboard;
+                }
+                
+                const closeLeaderboardBtn = document.getElementById('closeLeaderboardBtn');
+                if (closeLeaderboardBtn) {
+                    closeLeaderboardBtn.onclick = showMenu;
+                }
+                
+                const clearLeaderboardBtn = document.getElementById('clearLeaderboardBtn');
+                if (clearLeaderboardBtn) {
+                    clearLeaderboardBtn.onclick = clearLeaderboard;
+                }
+                
+                const confirmAircraftBtn = document.getElementById('confirmAircraftBtn');
+                if (confirmAircraftBtn) {
+                    confirmAircraftBtn.onclick = confirmAircraft;
+                }
+                
+                const backToLevelSelectBtn = document.getElementById('backToLevelSelectBtn');
+                if (backToLevelSelectBtn) {
+                    backToLevelSelectBtn.onclick = showLevelSelect;
+                }
+                
+                console.log('所有按钮事件绑定完成');
+            
+                document.addEventListener('keydown', (e) => {
+                    keys[e.key] = true;
+                    
+                    // ESC键返回主菜单
+                    if (e.key === 'Escape') {
+                        e.preventDefault();
+                        if (gameState === 'playing' && missionStarted) {
+                            const confirmReturn = confirm('确定要返回主菜单吗？当前进度将丢失。');
+                            if (confirmReturn) {
+                                showMenu();
+                            }
+                        }
+                    }
+                    
+                    if (e.key === ' ') {
+                        e.preventDefault();
+                        // 空格键多功能
+                        if (document.getElementById('tutorial').style.display === 'block') {
+                            closeTutorial();
+                        } else if (document.getElementById('startMissionBtn').style.display === 'block') {
+                            startMission();
+                        } else if (respawning) {
+                            respawnPlayer();
+                        } else if (document.getElementById('levelComplete').style.display === 'block') {
+                            nextLevel();
+                        } else if (document.getElementById('defeat').style.display === 'block') {
+                            restartLevel(); // 失败界面按空格重试
+                        }
+                    }
+                    // R键主动重生
+                    if (e.key === 'r' || e.key === 'R') {
+                        if (gameState === 'playing' && missionStarted && !respawning) {
+                            manualRespawn();
+                        }
+                    }
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    keys[e.key] = false;
+                });
+                
+
+        
+        // 移动端检测和控制
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        
+        if (isMobile) {
+            console.log('移动端设备检测');
+            
+            // 初始化虚拟摇杆
+            function initJoystick(containerId, stickId, callback) {
+                const container = document.getElementById(containerId);
+                const stick = document.getElementById(stickId);
+                if (!container || !stick) return;
+                
+                let active = false;
+                let startX = 0, startY = 0;
+                
+                const handleStart = (e) => {
+                    e.preventDefault();
+                    active = true;
+                    const touch = e.touches ? e.touches[0] : e;
+                    const rect = container.getBoundingClientRect();
+                    startX = rect.left + rect.width / 2;
+                    startY = rect.top + rect.height / 2;
+                };
+                
+                const handleMove = (e) => {
+                    if (!active) return;
+                    e.preventDefault();
+                    
+                    const touch = e.touches ? e.touches[0] : e;
+                    const deltaX = touch.clientX - startX;
+                    const deltaY = touch.clientY - startY;
+                    
+                    const distance = Math.min(35, Math.sqrt(deltaX * deltaX + deltaY * deltaY));
+                    const angle = Math.atan2(deltaY, deltaX);
+                    
+                    const x = Math.cos(angle) * distance;
+                    const y = Math.sin(angle) * distance;
+                    
+                    stick.style.left = (35 + x) + 'px';
+                    stick.style.top = (35 + y) + 'px';
+                    
+                    callback({
+                        x: x / 35,
+                        y: y / 35,
+                        active: true
+                    });
+                };
+                
+                const handleEnd = (e) => {
+                    e.preventDefault();
+                    active = false;
+                    stick.style.left = '35px';
+                    stick.style.top = '35px';
+                    callback({ x: 0, y: 0, active: false });
+                };
+                
+                container.addEventListener('touchstart', handleStart);
+                container.addEventListener('touchmove', handleMove);
+                container.addEventListener('touchend', handleEnd);
+                container.addEventListener('touchcancel', handleEnd);
+            }
+            
+            // 摇杆1（WASD）
+            initJoystick('joystick1', 'stick1', (data) => {
+                if (data.active) {
+                    keys['w'] = data.y < -0.3;
+                    keys['s'] = data.y > 0.3;
+                    keys['a'] = data.x < -0.3;
+                    keys['d'] = data.x > 0.3;
+                } else {
+                    keys['w'] = keys['s'] = keys['a'] = keys['d'] = false;
+                }
+            });
+            
+            // 摇杆2（方向键）
+            initJoystick('joystick2', 'stick2', (data) => {
+                if (data.active) {
+                    keys['ArrowUp'] = data.y < -0.3;
+                    keys['ArrowDown'] = data.y > 0.3;
+                    keys['ArrowLeft'] = data.x < -0.3;
+                    keys['ArrowRight'] = data.x > 0.3;
+                } else {
+                    keys['ArrowUp'] = keys['ArrowDown'] = keys['ArrowLeft'] = keys['ArrowRight'] = false;
+                }
+            });
+            
+            // R按钮
+            const respawnBtn = document.getElementById('respawnBtnMobile');
+            if (respawnBtn) {
+                respawnBtn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    if (gameState === 'playing' && missionStarted) {
+                        manualRespawn();
+                    }
+                });
+            }
+            
+            // 菜单按钮
+            const menuBtn = document.getElementById('menuBtnMobile');
+            if (menuBtn) {
+                menuBtn.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    if (gameState === 'playing' && missionStarted) {
+                        const confirmReturn = confirm('确定要返回主菜单吗？');
+                        if (confirmReturn) {
+                            showMenu();
+                        }
+                    }
+                });
+            }
+            
+            // 显示/隐藏移动控制
+            window.showMobileControlsFunc = function() {
+                const controls = document.getElementById('mobileControls');
+                if (controls) {
+                    controls.style.display = 'block';
+                    // 双机模式显示第二摇杆
+                    const joystick2 = document.getElementById('joystick2');
+                    if (joystick2 && dualControlEnabled) {
+                        joystick2.style.display = 'block';
+                    }
+                }
+            };
+            
+            window.hideMobileControlsFunc = function() {
+                const controls = document.getElementById('mobileControls');
+                if (controls) {
+                    controls.style.display = 'none';
+                }
+            };
+        }
+
+                console.log('=== Init执行完成 ===');
+            } catch (error) {
+                console.error('Init执行出错:', error);
+                alert('初始化失败: ' + error.message);
+            }
+        }
+
+        function saveProgress() {
+            localStorage.setItem('unlockedLevelsV2', unlockedLevels);
+            localStorage.setItem('levelStarsV2', JSON.stringify(levelStars));
+        }
+
+        function loadProgress() {
+            const saved = localStorage.getItem('unlockedLevelsV2');
+            if (saved) unlockedLevels = parseInt(saved);
+            const savedStars = localStorage.getItem('levelStarsV2');
+            if (savedStars) levelStars = JSON.parse(savedStars);
+        }
+
+        // 排行榜功能
+        function saveToLeaderboard() {
+            // 弹出输入框让玩家输入ID
+            const playerId = prompt('请输入你的ID（可选,按取消则匿名）:', '');
+            const playerName = playerId && playerId.trim() ? playerId.trim() : '匿名玩家';
+            
+            const records = JSON.parse(localStorage.getItem('leaderboardV2') || '[]');
+            const newRecord = {
+                id: playerName,
+                level: currentLevelIndex + 1,
+                time: cumulativeTime,
+                retries: retryCount,
+                date: new Date().toLocaleDateString('zh-CN')
+            };
+            
+            records.push(newRecord);
+            // 先按重试次数排序（越少越前），再按总用时排序（越少越前）
+            records.sort((a, b) => {
+                if (a.retries !== b.retries) return a.retries - b.retries;
+                if (a.level !== b.level) return b.level - a.level;
+                return a.time - b.time;
+            });
+            
+            // 保留前20条
+            if (records.length > 20) records.length = 20;
+            
+            localStorage.setItem('leaderboardV2', JSON.stringify(records));
+            
+            alert(`记录已保存！\n玩家ID: ${playerName}\n通过关卡: ${newRecord.level}\n总用时: ${newRecord.time}秒\n重试次数: ${newRecord.retries}次`);
+            showLeaderboard();
+        }
+
+        function showLeaderboard() {
+            hideAllScreens();
+            document.getElementById('leaderboard').style.display = 'block';
+            
+            const records = JSON.parse(localStorage.getItem('leaderboardV2') || '[]');
+            const tbody = document.getElementById('leaderboardBody');
+            tbody.innerHTML = '';
+            
+            if (records.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #aaa;">暂无记录</td></tr>';
+                return;
+            }
+            
+            records.forEach((record, index) => {
+                const tr = document.createElement('tr');
+                const rankClass = index === 0 ? 'rank-1' : index === 1 ? 'rank-2' : index === 2 ? 'rank-3' : '';
+                const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '';
+                tr.innerHTML = `
+                    <td class="${rankClass}">${medal} ${index + 1}</td>
+                    <td>${record.id || '匿名玩家'}</td>
+                    <td>${record.level} / 15</td>
+                    <td>${record.time}秒</td>
+                    <td style="color: ${record.retries === 0 ? '#00ff88' : record.retries <= 3 ? '#ffaa00' : '#ff6666'}">${record.retries || 0}次</td>
+                    <td>${record.date}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function clearLeaderboard() {
+            if (confirm('确定要清空所有排行榜记录吗？')) {
+                localStorage.removeItem('leaderboardV2');
+                showLeaderboard();
+            }
+        }
+
+        function showMenu() {
+            hideAllScreens();
+            document.getElementById('menuScreen').style.display = 'block';
+            gameState = 'menu';
+            
+            // 重置游戏状态
+            missionStarted = false;
+            defeat = false;
+            
+            // 停止游戏循环
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            
+            // 恢复菜单模式居中
+            document.body.className = 'menu-mode';
+            
+            // 重置gameContainer样式
+            const container = document.getElementById('gameContainer');
+            container.style.position = 'relative';
+            container.style.left = 'auto';
+            container.style.top = 'auto';
+            container.style.transform = 'none';
+            
+            // 隐藏移动端控制
+            if (typeof window.hideMobileControlsFunc === 'function') {
+                window.hideMobileControlsFunc();
+            }
+        }
+
+
+        function selectAircraft(type) {
+            selectedAircraftType = type;
+            
+            // 更新选中状态
+            document.getElementById('droneCard').classList.remove('selected');
+            document.getElementById('rocketCard').classList.remove('selected');
+            document.getElementById(type + 'Card').classList.add('selected');
+        }
+
+        function showAircraftSelect() {
+            hideAllScreens();
+            document.getElementById('aircraftSelect').style.display = 'block';
+            
+            // 默认选中当前机型
+            selectAircraft(selectedAircraftType);
+        }
+
+        function confirmAircraft() {
+            console.log('选择机型:', AIRCRAFT_TYPES[selectedAircraftType].name);
+            showLevelSelect();
+        }
+
+                function showLevelSelect() {
+            hideAllScreens();
+            renderLevelSelect();
+            document.getElementById('levelSelect').style.display = 'block';
+            gameState = 'menu';
+        }
+
+        function hideAllScreens() {
+            document.getElementById('menuScreen').style.display = 'none';
+            document.getElementById('levelSelect').style.display = 'none';
+            document.getElementById('aircraftSelect').style.display = 'none';
+            document.getElementById('defeat').style.display = 'none';
+            document.getElementById('levelComplete').style.display = 'none';
+            document.getElementById('leaderboard').style.display = 'none';
+        }
+
+        function renderLevelSelect() {
+            const grid = document.getElementById('levelGrid');
+            grid.innerHTML = '';
+            
+            LEVELS.forEach((level, index) => {
+                const card = document.createElement('div');
+                card.className = 'level-card';
+                
+                if (index + 1 > unlockedLevels) {
+                    card.classList.add('locked');
+                } else if (levelStars[index] > 0) {
+                    card.classList.add('completed');
+                }
+                
+                const stars = '★'.repeat(levelStars[index]) + '☆'.repeat(3 - levelStars[index]);
+                const enemyCount = level.enemies.length;
+                const evadeText = ['无', '基础', '中等', '高级'][Math.max(...level.enemies.map(e => e.evadeLevel))];
+                const controlText = level.dualControl ? '双机' : '单机';
+                
+                card.innerHTML = `
+                    <div class="level-title">${level.id}. ${level.name}</div>
+                    <div class="level-desc">${level.objective}</div>
+                    <div class="level-stats">
+                        <div class="stat-item">敌机: <span class="stat-value">${enemyCount}</span></div>
+                        <div class="stat-item">躲避: <span class="stat-value">${evadeText}</span></div>
+                        <div class="stat-item">转向: <span class="stat-value">${level.playerTurnSpeed.toFixed(2)}</span></div>
+                        <div class="stat-item">操控: <span class="stat-value">${controlText}</span></div>
+                    </div>
+                    <div class="star">${stars}</div>
+                    <div class="difficulty ${level.difficulty}">
+                        ${level.difficulty === 'easy' ? '简单' : level.difficulty === 'medium' ? '中等' : level.difficulty === 'hard' ? '困难' : '极限'}
+                    </div>
+                `;
+                
+                if (index + 1 <= unlockedLevels) {
+                    card.onclick = () => startLevel(index);
+                }
+                
+                grid.appendChild(card);
+            });
+        }
+
+        function startLevel(levelIndex) {
+            currentLevelIndex = levelIndex;
+            const level = LEVELS[levelIndex];
+            
+            // Canvas原始尺寸
+            canvas.width = level.canvasWidth;
+            canvas.height = level.canvasHeight;
+            
+            // 计算缩放比例以适应100%浏览器缩放
+            const viewportWidth = window.innerWidth;
+            const viewportHeight = window.innerHeight;
+            const uiOffset = 200; // 预留UI空间
+            
+            const scaleX = (viewportWidth - 20) / level.canvasWidth;
+            const scaleY = (viewportHeight - uiOffset) / level.canvasHeight;
+            let scale = Math.min(scaleX, scaleY, 1); // 不放大，只缩小
+            scale = scale * 1.2; // 放大20%
+            
+            // 应用CSS缩放到gameContainer
+            const container = document.getElementById('gameContainer');
+            
+            // 使用translate居中 + scale缩放
+            container.style.transform = `translate(-50%, -50%) scale(${scale})`;
+            container.style.transformOrigin = 'center center';
+            container.style.width = level.canvasWidth + 'px';
+            container.style.height = level.canvasHeight + 'px';
+            container.style.left = '50%';
+            container.style.top = '50%';
+            container.style.position = 'absolute';
+            
+            // 切换body模式
+            document.body.className = 'game-mode';
+            document.body.style.overflow = 'hidden';
+            minimapCanvas.width = level.minimapSize;
+            minimapCanvas.height = level.minimapSize;
+            
+            interceptLineDistance = level.interceptDistance;
+            destroyedEnemies = 0;
+            totalEnemies = level.enemies.filter(e => !e.isFalseAlarm).length; // 排除误报
+            dualControlEnabled = level.dualControl;
+            aircraftStock = level.aircraftStock;
+            disguiseDistance = level.disguiseDistance || 0;
+            missionStarted = false;
+            levelStartTime = 0;
+            
+            if (levelIndex === 0) {
+                cumulativeTime = 0;
+                retryCount = 0; // 重置重试计数
+            }
+            
+            // 设置目标
+            if (level.targetPosition === 'center') {
+                target = {
+                    x: canvas.width / 2,
+                    y: canvas.height / 2,
+                    width: 40,
+                    height: 40,
+                    health: 100,
+                    maxHealth: 100
+                };
+            } else {
+                target = {
+                    x: canvas.width / 2,
+                    y: canvas.height - 60,
+                    width: 40,
+                    height: 32,
+                    health: 100,
+                    maxHealth: 100
+                };
+            }
+            
+            spawnPlayers();
+            spawnEnemies(level);
+            
+            particles = [];
+            stars = [];
+            
+            for (let i = 0; i < 100; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 2,
+                    speed: Math.random() * 0.5 + 0.2
+                });
+            }
+            
+            defeat = false;
+            respawning = false;
+            gameState = 'playing';
+            
+            hideAllScreens();
+            updateLevelUI();
+            
+            if (level.tutorial) {
+                showTutorial(level.tutorial);
+            }
+            
+            document.getElementById('startMissionBtn').style.display = 'block';
+            
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function spawnPlayers() {
+            players = [];
+            const level = LEVELS[currentLevelIndex];
+            const aircraftType = AIRCRAFT_TYPES[selectedAircraftType];
+            
+            players.push({
+                x: target.x - 40,
+                y: target.y,
+                vx: 0,
+                vy: 0,
+                targetVx: 0,
+                targetVy: 0,
+                width: 25,
+                height: 25,
+                speed: level.playerSpeed * aircraftType.speedMultiplier,
+                turnSpeed: level.playerTurnSpeed * aircraftType.turnSpeedMultiplier,
+                invulnerable: true,
+                invulnerableTimer: 60,
+                color: '#00d9ff',
+                id: 1,
+                active: true
+            });
+            
+            if (dualControlEnabled) {
+                players.push({
+                    x: target.x + 40,
+                    y: target.y,
+                    vx: 0,
+                    vy: 0,
+                    targetVx: 0,
+                    targetVy: 0,
+                    width: 25,
+                    height: 25,
+                    speed: level.playerSpeed * aircraftType.speedMultiplier,
+                    turnSpeed: level.playerTurnSpeed * aircraftType.turnSpeedMultiplier,
+                    invulnerable: true,
+                    invulnerableTimer: 60,
+                    color: '#00ffcc',
+                    id: 2,
+                    active: true
+                });
+                document.getElementById('dualControl').style.display = 'block';
+                document.getElementById('dualHint').style.display = 'block';
+            } else {
+                document.getElementById('dualControl').style.display = 'none';
+                document.getElementById('dualHint').style.display = 'none';
+            }
+        }
+
+        function spawnEnemies(level) {
+            enemies = level.enemies.map((config, index) => {
+                let x, y;
+                const side = config.spawnSide === 'random' ? 
+                    ['top', 'bottom', 'left', 'right'][Math.floor(Math.random() * 4)] : 
+                    config.spawnSide;
+                
+                const margin = 100;
+                switch(side) {
+                    case 'top':
+                        x = Math.random() * (canvas.width - margin * 2) + margin;
+                        y = 50;
+                        break;
+                    case 'bottom':
+                        x = Math.random() * (canvas.width - margin * 2) + margin;
+                        y = canvas.height - 50;
+                        break;
+                    case 'left':
+                        x = 50;
+                        y = Math.random() * (canvas.height - margin * 2) + margin;
+                        break;
+                    case 'right':
+                        x = canvas.width - 50;
+                        y = Math.random() * (canvas.height - margin * 2) + margin;
+                        break;
+                }
+                
+                // 计算生成延迟（单机模式下错开时间）
+                let spawnDelay = 0;
+                if (!level.dualControl && level.enemies.length > 2) {
+                    // 单机模式：错开敌机到达时间
+                    // 每2架为一组，组内间隔0.5秒，组间间隔2.5秒
+                    const group = Math.floor(index / 2); // 每2架一组
+                    const inGroupIndex = index % 2;
+                    spawnDelay = group * 2500 + inGroupIndex * 500; // 组间2.5秒，组内0.5秒
+                } else if (level.dualControl && level.enemies.length > 4) {
+                    // 双机模式：可以稍微密集一些
+                    const group = Math.floor(index / 3); // 每3架一组
+                    const inGroupIndex = index % 3;
+                    spawnDelay = group * 2000 + inGroupIndex * 400;
+                }
+                
+                return {
+                    x: x,
+                    y: y,
+                    vx: 0,
+                    vy: 0,
+                    width: 28,
+                    height: 28,
+                    speed: config.speed,
+                    turnSpeed: config.turnSpeed,
+                    evadeLevel: config.evadeLevel,
+                    evadeTimer: 0,
+                    evadeDirection: 0,
+                    active: false, // 初始不激活
+                    paused: true,
+                    disguised: config.disguised,
+                    revealed: false,
+                    isFalseAlarm: config.isFalseAlarm || false,
+                    spawnDelay: spawnDelay, // 生成延迟
+                    spawnTime: 0 // 将在startMission时设置
+                };
+            });
+        }
+
+        function startMission() {
+            if (missionStarted) return;
+            
+            missionStarted = true;
+            levelStartTime = Date.now();
+            document.getElementById('startMissionBtn').style.display = 'none';
+            
+            // 设置敌机生成时间
+            const currentTime = Date.now();
+            enemies.forEach(enemy => {
+                if (enemy.spawnDelay === 0) {
+                    // 立即生成
+                    enemy.active = true;
+                    enemy.paused = false;
+                    enemy.spawnTime = null;
+                } else {
+                    // 延迟生成
+                    enemy.spawnTime = currentTime + enemy.spawnDelay;
+                    enemy.active = false; // 确保未激活
+                    enemy.paused = true;
+                }
+            });
+        }
+
+        function showTutorial(text) {
+            document.getElementById('tutorialText').textContent = text;
+            document.getElementById('tutorial').style.display = 'block';
+        }
+
+        function closeTutorial() {
+            document.getElementById('tutorial').style.display = 'none';
+        }
+
+        function updateLevelUI() {
+            const level = LEVELS[currentLevelIndex];
+            document.getElementById('currentLevel').textContent = level.id;
+            document.getElementById('levelName').textContent = level.name;
+            document.getElementById('levelObjective').textContent = level.objective;
+            document.getElementById('interceptDistance').textContent = level.interceptDistance;
+            document.getElementById('total').textContent = totalEnemies;
+            
+            // 使用图标显示库存
+            const stockElement = document.getElementById('aircraftStock');
+            if (aircraftStock === Infinity) {
+                stockElement.innerHTML = '∞';
+            } else {
+                let icons = '';
+                for (let i = 0; i < aircraftStock; i++) {
+                    icons += '<svg class="stock-icon" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="#00ffcc" stroke-width="1.5"/><line x1="10" y1="5" x2="10" y2="15" stroke="#00ffcc" stroke-width="1.5"/><line x1="5" y1="10" x2="15" y2="10" stroke="#00ffcc" stroke-width="1.5"/><circle cx="6" cy="6" r="1.5" fill="#00ffcc"/><circle cx="14" cy="6" r="1.5" fill="#00ffcc"/><circle cx="6" cy="14" r="1.5" fill="#00ffcc"/><circle cx="14" cy="14" r="1.5" fill="#00ffcc"/></svg>';
+                }
+                stockElement.innerHTML = icons || '<span style="color:#ff6666">0</span>';
+            }
+        }
+
+        function gameLoop() {
+            if (gameState !== 'playing') {
+                animationId = null;
+                return;
+            }
+            
+            update();
+            draw();
+            
+            if (!defeat) {
+                animationId = requestAnimationFrame(gameLoop);
+            } else {
+                animationId = null;
+            }
+        }
+
+        function update() {
+            if (defeat || !missionStarted) return;
+            
+            updatePlayers();
+            updateEnemies();
+            updateParticles();
+            updateStars();
+            checkCollisions();
+            updateGameUI();
+        }
+
+        function updatePlayers() {
+            players.forEach((player, index) => {
+                if (!player.active) return;
+                
+                if (player.invulnerable) {
+                    player.invulnerableTimer--;
+                    if (player.invulnerableTimer <= 0) {
+                        player.invulnerable = false;
+                    }
+                }
+
+                // 计算目标速度
+                let targetVx = 0, targetVy = 0;
+                if (index === 0) {
+                    if (keys['a'] || keys['A']) targetVx = -player.speed;
+                    if (keys['d'] || keys['D']) targetVx = player.speed;
+                    if (keys['w'] || keys['W']) targetVy = -player.speed;
+                    if (keys['s'] || keys['S']) targetVy = player.speed;
+                } else if (index === 1) {
+                    if (keys['ArrowLeft']) targetVx = -player.speed;
+                    if (keys['ArrowRight']) targetVx = player.speed;
+                    if (keys['ArrowUp']) targetVy = -player.speed;
+                    if (keys['ArrowDown']) targetVy = player.speed;
+                }
+                
+                // 物理转向：速度越快，转向越慢
+                const currentSpeed = Math.sqrt(player.vx * player.vx + player.vy * player.vy);
+                const speedFactor = Math.max(0.25, 1 - currentSpeed / (player.speed * 1.5)); // 速度越快，系数越小
+                const effectiveTurnSpeed = player.turnSpeed * speedFactor;
+                
+                player.vx += (targetVx - player.vx) * effectiveTurnSpeed;
+                player.vy += (targetVy - player.vy) * effectiveTurnSpeed;
+                
+                player.x += player.vx;
+                player.y += player.vy;
+                
+                player.x = Math.max(player.width / 2, Math.min(canvas.width - player.width / 2, player.x));
+                player.y = Math.max(player.height / 2, Math.min(canvas.height - player.height / 2, player.y));
+            });
+        }
+
+        function updateEnemies() {
+            const currentTime = Date.now();
+            
+            enemies.forEach(enemy => {
+                // 检查是否到达生成时间（只检查一次）
+                if (!enemy.active && enemy.spawnTime && currentTime >= enemy.spawnTime) {
+                    enemy.active = true;
+                    enemy.paused = false;
+                    enemy.spawnTime = null; // 清除生成时间，防止重复激活
+                    
+                    // 生成特效
+                    createParticles(enemy.x, enemy.y, enemy.disguised ? '#ffaa00' : '#ff4444', 20);
+                    console.log('敌机延迟生成');
+                }
+                
+                if (!enemy.active || enemy.paused) return;
+                
+                // 伪装确认逻辑
+                if (enemy.disguised && !enemy.revealed) {
+                    const dx = target.x - enemy.x;
+                    const dy = target.y - enemy.y;
+                    const distToTarget = Math.sqrt(dx * dx + dy * dy);
+                    
+                    // 接近守卫点时自动确认
+                    if (distToTarget < disguiseDistance) {
+                        enemy.revealed = true;
+                        
+                        // 误报判定：靠近后发现是假目标
+                        if (enemy.isFalseAlarm) {
+                            enemy.active = false;
+                            enemy.spawnTime = null; // 防止重生
+                            createParticles(enemy.x, enemy.y, '#ffaa00', 15);
+                            // 不计入击杀，也不算失败
+                            console.log('误报目标消失');
+                        }
+                    }
+                    
+                    // 被我方飞机接近时确认
+                    players.forEach(player => {
+                        if (!player.active) return;
+                        const pdx = player.x - enemy.x;
+                        const pdy = player.y - enemy.y;
+                        const distToPlayer = Math.sqrt(pdx * pdx + pdy * pdy);
+                        if (distToPlayer < disguiseDistance) {
+                            enemy.revealed = true;
+                            
+                            // 误报判定：靠近后发现是假目标
+                            if (enemy.isFalseAlarm) {
+                                enemy.active = false;
+                                enemy.spawnTime = null; // 防止重生
+                                createParticles(enemy.x, enemy.y, '#ffaa00', 15);
+                                console.log('误报目标消失');
+                            }
+                        }
+                    });
+                }
+                
+                const dx = target.x - enemy.x;
+                const dy = target.y - enemy.y;
+                const distToTarget = Math.sqrt(dx * dx + dy * dy);
+                
+                // 基础目标向量（优先攻击守卫点）
+                let targetVx = (dx / distToTarget) * enemy.speed;
+                let targetVy = (dy / distToTarget) * enemy.speed;
+                
+                // 记录向目标方向的分量
+                const toTargetDotProduct = (targetVx * dx + targetVy * dy);
+                
+                // 躲避行为 - 优先级极低，只在非常接近时横向微调
+                if (enemy.evadeLevel > 0) {
+                    players.forEach(player => {
+                        if (!player.active) return;
+                        const pdx = player.x - enemy.x;
+                        const pdy = player.y - enemy.y;
+                        const distToPlayer = Math.sqrt(pdx * pdx + pdy * pdy);
+                        
+                        // 躲避距离根据等级调整，但范围缩小
+                        const evadeDistance = 60 + enemy.evadeLevel * 40; // 从80+60x缩减到60+40x
+                        
+                        // 只在极近距离才躲避
+                        if (distToPlayer < evadeDistance * 0.5) {
+                            // 躲避强度极低，只做横向微调
+                            const evadeStrength = (1 - distToPlayer / evadeDistance) * enemy.evadeLevel * 0.2; // 从0.4降到0.2
+                            
+                            // 计算横向躲避向量（垂直于向目标方向）
+                            const evadeVx = -pdy / distToPlayer * enemy.speed * evadeStrength;
+                            const evadeVy = pdx / distToPlayer * enemy.speed * evadeStrength;
+                            
+                            // 应用躲避，但权重极低
+                            targetVx += evadeVx * 0.3; // 只占30%权重
+                            targetVy += evadeVy * 0.3;
+                        }
+                    });
+                }
+                
+                // 关键：确保始终向目标前进，不后退
+                const newToTargetDot = (targetVx * dx + targetVy * dy);
+                if (newToTargetDot < toTargetDotProduct * 0.5) {
+                    // 如果躲避导致向目标分量减少超过50%，回退躲避
+                    targetVx = (dx / distToTarget) * enemy.speed;
+                    targetVy = (dy / distToTarget) * enemy.speed;
+                }
+                
+                // 平滑转向
+                enemy.vx += (targetVx - enemy.vx) * enemy.turnSpeed;
+                enemy.vy += (targetVy - enemy.vy) * enemy.turnSpeed;
+                
+                enemy.x += enemy.vx;
+                enemy.y += enemy.vy;
+                
+                enemy.x = Math.max(enemy.width / 2, Math.min(canvas.width - enemy.width / 2, enemy.x));
+                enemy.y = Math.max(enemy.height / 2, Math.min(canvas.height - enemy.height / 2, enemy.y));
+                
+                if (distToTarget < interceptLineDistance) {
+                    if (distToTarget < 40) {
+                        target.health -= 2;
+                        if (target.health <= 0) {
+                            defeatGame('目标被摧毁！');
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateParticles() {
+            particles.forEach((p, index) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vx *= 0.98;
+                p.vy *= 0.98;
+                p.life--;
+                if (p.life <= 0) {
+                    particles.splice(index, 1);
+                }
+            });
+        }
+
+        function updateStars() {
+            stars.forEach(star => {
+                star.y += star.speed;
+                if (star.y > canvas.height) {
+                    star.y = 0;
+                    star.x = Math.random() * canvas.width;
+                }
+            });
+        }
+
+        function checkCollisions() {
+            players.forEach(player => {
+                if (!player.active || player.invulnerable) return;
+                
+                const playerBox = {
+                    x: player.x - player.width / 2,
+                    y: player.y - player.height / 2,
+                    width: player.width,
+                    height: player.height
+                };
+                
+                enemies.forEach(enemy => {
+                    if (!enemy.active) return;
+                    
+                    const enemyBox = {
+                        x: enemy.x - enemy.width / 2,
+                        y: enemy.y - enemy.height / 2,
+                        width: enemy.width,
+                        height: enemy.height
+                    };
+                    
+                    if (playerBox.x < enemyBox.x + enemyBox.width &&
+                        playerBox.x + playerBox.width > enemyBox.x &&
+                        playerBox.y < enemyBox.y + enemyBox.height &&
+                        playerBox.y + playerBox.height > enemyBox.y) {
+                        
+                        // 误报敌机：只消失，不造成伤害
+                        if (enemy.isFalseAlarm) {
+                            enemy.active = false;
+                            enemy.spawnTime = null; // 防止重生
+                            createParticles(enemy.x, enemy.y, '#ffaa00', 30);
+                            // 不计入destroyedEnemies，也不伤害玩家
+                            console.log('撞到误报目标，无伤害');
+                            return;
+                        }
+                        
+                        // 正常敌机：碰撞销毁
+                        enemy.active = false;
+                        enemy.spawnTime = null; // 清除生成时间，防止重新激活
+                        player.active = false;
+                        destroyedEnemies++;
+                        createParticles(enemy.x, enemy.y, '#ff4444', 50);
+                        createParticles(player.x, player.y, player.color, 40);
+                        
+                        if (destroyedEnemies >= totalEnemies) {
+                            winGame();
+                        } else {
+                            playerDestroyed();
+                        }
+                    }
+                });
+            });
+        }
+
+        function playerDestroyed() {
+            const activeCount = players.filter(p => p.active).length;
+            
+            if (activeCount === 0) {
+                // 检查库存
+                const neededAircraft = dualControlEnabled ? 2 : 1;
+                if (aircraftStock !== Infinity && aircraftStock < neededAircraft) {
+                    defeatGame('飞机库存耗尽！');
+                } else {
+                    // 自动重生，不暂停游戏
+                    autoRespawnPlayer();
+                }
+            }
+        }
+
+        function autoRespawnPlayer() {
+            // 自动重生，不暂停
+            const neededAircraft = dualControlEnabled ? 2 : 1;
+            
+            // 消耗库存
+            if (aircraftStock !== Infinity) {
+                aircraftStock -= neededAircraft;
+            }
+            
+            spawnPlayers();
+            updateLevelUI();
+            
+            // 库存耗尽警告（不阻塞游戏）
+            if (aircraftStock === 0) {
+                console.log('警告：飞机库存耗尽！这是最后的机会！');
+            }
+        }
+
+        function showRespawnNotice() {
+            // 保留此函数用于手动重生（R键）
+            respawning = true;
+            document.getElementById('respawnNotice').style.display = 'block';
+        }
+
+        function manualRespawn() {
+            // 主动重生:让所有活着的飞机失活并立即重生
+            const hasActivePlayers = players.some(p => p.active);
+            if (!hasActivePlayers) return;
+            
+            // 检查库存
+            const activeCount = players.filter(p => p.active).length;
+            if (aircraftStock !== Infinity && aircraftStock < activeCount) {
+                // 库存不足，不能重生
+                console.log('飞机库存不足！无法重生。');
+                return;
+            }
+            
+            // 销毁所有活着的飞机并消耗库存
+            players.forEach(player => {
+                if (player.active) {
+                    createParticles(player.x, player.y, player.color, 30);
+                    player.active = false;
+                    if (aircraftStock !== Infinity) {
+                        aircraftStock--;
+                    }
+                }
+            });
+            
+            updateLevelUI();
+            
+            if (aircraftStock === 0) {
+                defeatGame('飞机库存耗尽！');
+            } else {
+                // 立即自动重生，不暂停
+                setTimeout(() => {
+                    spawnPlayers();
+                }, 100); // 短暂延迟让粒子效果显示
+            }
+        }
+
+        function respawnPlayer() {
+            // 检查库存
+            const neededAircraft = dualControlEnabled ? 2 : 1;
+            if (aircraftStock !== Infinity && aircraftStock < neededAircraft) {
+                defeatGame('飞机库存耗尽！');
+                return;
+            }
+            
+            // 消耗库存
+            if (aircraftStock !== Infinity) {
+                aircraftStock -= neededAircraft;
+            }
+            
+            document.getElementById('respawnNotice').style.display = 'none';
+            spawnPlayers();
+            respawning = false;
+            updateLevelUI();
+            
+            if (aircraftStock === 0) {
+                setTimeout(() => {
+                    alert('警告:飞机库存耗尽！这是最后的机会！');
+                }, 100);
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawStars();
+            drawInterceptZone();
+            drawTarget();
+            // 总是绘制活着的玩家
+            players.forEach(p => { if (p.active) drawPlayer(p); });
+            enemies.forEach(e => { if (e.active) drawEnemy(e); });
+            drawParticles();
+            drawMinimap();
+        }
+
+        function drawStars() {
+            ctx.fillStyle = '#ffffff';
+            stars.forEach(star => {
+                ctx.globalAlpha = 0.3 + Math.random() * 0.7;
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        function drawInterceptZone() {
+            ctx.strokeStyle = 'rgba(255, 170, 0, 0.4)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([10, 10]);
+            ctx.beginPath();
+            ctx.arc(target.x, target.y, interceptLineDistance, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        function drawPlayer(player) {
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            
+            // 根据速度向量计算旋转角度
+            const angle = Math.atan2(player.vy, player.vx);
+            if (player.vx !== 0 || player.vy !== 0) {
+                ctx.rotate(angle);
+            }
+            
+            if (player.invulnerable && Math.floor(player.invulnerableTimer / 5) % 2 === 0) {
+                ctx.globalAlpha = 0.5;
+            }
+            
+            if (selectedAircraftType === 'rocket') {
+                // 火箭外形
+                const size = 14;
+                
+                // 火箭主体（流线型）
+                ctx.fillStyle = player.color;
+                ctx.beginPath();
+                ctx.moveTo(size, 0); // 尖头
+                ctx.lineTo(-size*0.6, -size*0.3);
+                ctx.lineTo(-size*0.6, size*0.3);
+                ctx.closePath();
+                ctx.fill();
+                
+                // 尾翼
+                ctx.fillStyle = player.id === 1 ? '#0099cc' : '#00cc88';
+                ctx.beginPath();
+                ctx.moveTo(-size*0.6, -size*0.3);
+                ctx.lineTo(-size*0.9, -size*0.5);
+                ctx.lineTo(-size*0.6, -size*0.15);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.moveTo(-size*0.6, size*0.3);
+                ctx.lineTo(-size*0.9, size*0.5);
+                ctx.lineTo(-size*0.6, size*0.15);
+                ctx.closePath();
+                ctx.fill();
+                
+                // 引擎火焰（动态）
+                const flameLength = Math.random() * 0.4 + 0.6;
+                ctx.fillStyle = '#ff6600';
+                ctx.beginPath();
+                ctx.moveTo(-size*0.6, -size*0.15);
+                ctx.lineTo(-size*(0.6 + flameLength*0.4), 0);
+                ctx.lineTo(-size*0.6, size*0.15);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.fillStyle = '#ffff00';
+                ctx.beginPath();
+                ctx.moveTo(-size*0.6, -size*0.1);
+                ctx.lineTo(-size*(0.6 + flameLength*0.3), 0);
+                ctx.lineTo(-size*0.6, size*0.1);
+                ctx.closePath();
+                ctx.fill();
+                
+                // 编号
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 10px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(player.id, 0, 0);
+                
+            } else {
+                // 四旋翼无人机外形
+                const size = 12;
+                const armLength = size * 0.9;
+                
+                // 保护环（外圈）
+                ctx.strokeStyle = player.color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, armLength * 1.4, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // 机身（中心方块）
+                ctx.fillStyle = player.color;
+                ctx.fillRect(-size*0.3, -size*0.3, size*0.6, size*0.6);
+                
+                // 四个旋翼臂
+                ctx.strokeStyle = player.color;
+                ctx.lineWidth = 2;
+                
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(-armLength, -armLength);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(armLength, -armLength);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(-armLength, armLength);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(armLength, armLength);
+                ctx.stroke();
+                
+                // 四个螺旋桨（圆圈）
+                const propColor = player.id === 1 ? '#00ffcc' : '#00ff88';
+                ctx.fillStyle = propColor;
+                
+                ctx.beginPath();
+                ctx.arc(-armLength, -armLength, size*0.25, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(armLength, -armLength, size*0.25, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(-armLength, armLength, size*0.25, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(armLength, armLength, size*0.25, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 中心标识
+                ctx.fillStyle = '#000';
+                ctx.font = 'bold 8px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(player.id, 0, 0);
+            }
+            
+            ctx.globalAlpha = 1;
+            ctx.restore();
+        }
+
+        function drawTarget() {
+            ctx.save();
+            ctx.translate(target.x, target.y);
+            
+            const isCenter = LEVELS[currentLevelIndex].targetPosition === 'center';
+            
+            if (isCenter) {
+                ctx.fillStyle = '#00ff88';
+                ctx.beginPath();
+                ctx.arc(0, 0, 20, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#00cc66';
+                ctx.beginPath();
+                ctx.arc(0, 0, 12, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                ctx.fillStyle = '#00ff88';
+                ctx.fillRect(-20, -16, 40, 32);
+                
+                ctx.fillStyle = '#00cc66';
+                ctx.fillRect(-16, -12, 32, 8);
+            }
+            
+            const shieldRadius = isCenter ? 26 : 28;
+            const shieldOpacity = target.health / target.maxHealth * 0.35;
+            ctx.strokeStyle = `rgba(0, 255, 204, ${shieldOpacity})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, shieldRadius, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            ctx.restore();
+        }
+
+        function drawEnemy(enemy) {
+            ctx.save();
+            ctx.translate(enemy.x, enemy.y);
+            
+            // 根据速度向量计算旋转角度
+            const angle = Math.atan2(enemy.vy, enemy.vx);
+            if (enemy.vx !== 0 || enemy.vy !== 0) {
+                ctx.rotate(angle);
+            }
+            
+            // 伪装效果（闪烁）
+            if (enemy.disguised && !enemy.revealed) {
+                const flicker = Math.sin(Date.now() / 200) * 0.5 + 0.5;
+                ctx.globalAlpha = enemy.paused ? 0.3 : (0.3 + flicker * 0.4);
+                
+                // 绘制问号
+                ctx.fillStyle = '#ffaa00';
+                ctx.font = 'bold 20px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('?', 0, 0);
+            } else {
+                // 正常显示 - 四旋翼无人机（无保护环）
+                if (enemy.paused) {
+                    ctx.globalAlpha = 0.6;
+                }
+                
+                const size = 10; // 敌机稍小一点
+                const armLength = size * 0.9;
+                
+                // 机身（中心方块）
+                ctx.fillStyle = '#ff4444';
+                ctx.fillRect(-size*0.3, -size*0.3, size*0.6, size*0.6);
+                
+                // 四个旋翼臂
+                ctx.strokeStyle = '#ff4444';
+                ctx.lineWidth = 1.5;
+                
+                // 左上臂
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(-armLength, -armLength);
+                ctx.stroke();
+                
+                // 右上臂
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(armLength, -armLength);
+                ctx.stroke();
+                
+                // 左下臂
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(-armLength, armLength);
+                ctx.stroke();
+                
+                // 右下臂
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(armLength, armLength);
+                ctx.stroke();
+                
+                // 四个螺旋桨（圆圈）
+                ctx.fillStyle = '#cc0000';
+                
+                // 左上螺旋桨
+                ctx.beginPath();
+                ctx.arc(-armLength, -armLength, size*0.25, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 右上螺旋桨
+                ctx.beginPath();
+                ctx.arc(armLength, -armLength, size*0.25, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 左下螺旋桨
+                ctx.beginPath();
+                ctx.arc(-armLength, armLength, size*0.25, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 右下螺旋桨
+                ctx.beginPath();
+                ctx.arc(armLength, armLength, size*0.25, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            ctx.globalAlpha = 1;
+            ctx.restore();
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.life / p.maxLife;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        function drawMinimap() {
+            const ctx = minimapCtx;
+            const size = minimapCanvas.width;
+            
+            ctx.fillStyle = 'rgba(0, 20, 40, 0.95)';
+            ctx.fillRect(0, 0, size, size);
+            
+            const scaleX = size / canvas.width;
+            const scaleY = size / canvas.height;
+            
+            const targetX = target.x * scaleX;
+            const targetY = target.y * scaleY;
+            const interceptRadius = interceptLineDistance * scaleX;
+            
+            ctx.strokeStyle = 'rgba(255, 170, 0, 0.6)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.arc(targetX, targetY, interceptRadius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            ctx.fillStyle = '#00ff88';
+            ctx.beginPath();
+            ctx.arc(targetX, targetY, 6, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 总是显示活着的玩家
+            players.forEach(player => {
+                if (!player.active) return;
+                const px = player.x * scaleX;
+                const py = player.y * scaleY;
+                ctx.fillStyle = player.color;
+                ctx.beginPath();
+                ctx.arc(px, py, 4, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            
+            enemies.forEach(enemy => {
+                if (!enemy.active) return;
+                const ex = enemy.x * scaleX;
+                const ey = enemy.y * scaleY;
+                
+                // 伪装敌机显示问号
+                if (enemy.disguised && !enemy.revealed) {
+                    const flicker = Math.sin(Date.now() / 200) * 0.5 + 0.5;
+                    ctx.fillStyle = enemy.paused ? 'rgba(255, 170, 0, 0.3)' : `rgba(255, 170, 0, ${0.3 + flicker * 0.4})`;
+                    ctx.font = 'bold 8px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('?', ex, ey);
+                } else {
+                    ctx.fillStyle = enemy.paused ? 'rgba(255, 68, 68, 0.5)' : '#ff4444';
+                    ctx.beginPath();
+                    ctx.arc(ex, ey, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+            
+            ctx.strokeStyle = '#00d9ff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(0, 0, size, size);
+        }
+
+        function createParticles(x, y, color, count = 15) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 12,
+                    vy: (Math.random() - 0.5) * 12,
+                    color: color,
+                    life: 50,
+                    maxLife: 50
+                });
+            }
+        }
+
+        function updateGameUI() {
+            document.getElementById('targetHealth').textContent = Math.max(0, Math.floor(target.health));
+            document.getElementById('destroyed').textContent = destroyedEnemies;
+            
+            if (missionStarted) {
+                const elapsed = Math.floor((Date.now() - levelStartTime) / 1000);
+                document.getElementById('elapsedTime').textContent = elapsed;
+            }
+            
+            let minDist = Infinity;
+            enemies.forEach(enemy => {
+                if (!enemy.active) return;
+                const dx = target.x - enemy.x;
+                const dy = target.y - enemy.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < minDist) minDist = dist;
+            });
+            
+            document.getElementById('closestEnemy').textContent = minDist === Infinity ? '-' : Math.floor(minDist);
+            
+            const infoDiv = document.getElementById('targetInfo');
+            if (minDist < interceptLineDistance * 0.7) {
+                infoDiv.classList.add('warning');
+            } else {
+                infoDiv.classList.remove('warning');
+            }
+        }
+
+        function defeatGame(reason) {
+            defeat = true;
+            gameState = 'ended';
+            
+            const levelTime = Math.floor((Date.now() - levelStartTime) / 1000);
+            cumulativeTime += levelTime;
+            
+            document.getElementById('defeatReason').textContent = reason;
+            document.getElementById('defeatLevel').textContent = currentLevelIndex + 1;
+            document.getElementById('defeatTotalTime').textContent = cumulativeTime;
+            
+            // 随机鼓励语
+            const encouragements = [
+                '别气馁！每次失败都是进步的开始',
+                '坚持就是胜利！你已经很厉害了',
+                '失败是成功之母，再来一次！',
+                '这个关卡有点难度，但你能行！',
+                '高手都是从失败中成长的',
+                '调整策略，下次一定能过！',
+                '永不放弃！胜利就在前方',
+                '相信自己，你比想象中更强',
+                '没关系，再试一次就好了！',
+                '每一次尝试都让你更接近成功'
+            ];
+            
+            // 根据关卡和失败原因给出提示
+            const tips = [];
+            
+            if (reason.includes('目标被摧毁')) {
+                tips.push('💡 优先拦截靠近目标的敌机');
+                tips.push('💡 在拦截圈边缘提前埋伏');
+                tips.push('💡 别追太远，守在目标附近更有效');
+            } else if (reason.includes('库存耗尽')) {
+                tips.push('💡 谨慎使用R键重生，库存有限');
+                tips.push('💡 躲避敌机撞击，保护自己');
+                tips.push('💡 一次命中比多次重生更高效');
+            }
+            
+            // 根据关卡特性添加提示
+            const level = LEVELS[currentLevelIndex];
+            if (level.enemies.some(e => e.disguised)) {
+                tips.push('💡 黄色问号是伪装敌机，靠近会现形');
+                tips.push('💡 先侦察后拦截，不要盲目出击');
+            }
+            if (level.enemies.some(e => e.evadeLevel >= 2)) {
+                tips.push('💡 高级敌机会躲避，要预判路线');
+                tips.push('💡 从侧面包抄比正面追击更有效');
+            }
+            if (dualControlEnabled) {
+                tips.push('💡 双机协同：一架侦察，一架守卫');
+                tips.push('💡 合理分工，不要两架都去追');
+            }
+            
+            // 通用策略提示
+            tips.push('💡 观察敌机生成位置，提前布防');
+            tips.push('💡 按R键可以快速重新定位');
+            tips.push('💡 试试不同的机型，找到适合你的');
+            
+            // 随机选择
+            const randomEncourage = encouragements[Math.floor(Math.random() * encouragements.length)];
+            const randomTip = tips[Math.floor(Math.random() * tips.length)];
+            
+            document.getElementById('encourageText').textContent = randomEncourage;
+            document.getElementById('tipText').textContent = randomTip;
+            
+            document.getElementById('defeat').style.display = 'block';
+        }
+
+        function winGame() {
+            const levelTime = Math.floor((Date.now() - levelStartTime) / 1000);
+            cumulativeTime += levelTime;
+            
+            const stars = target.health > 80 ? 3 : target.health > 50 ? 2 : 1;
+            
+            if (stars > levelStars[currentLevelIndex]) {
+                levelStars[currentLevelIndex] = stars;
+            }
+            if (currentLevelIndex + 1 >= unlockedLevels && currentLevelIndex < LEVELS.length - 1) {
+                unlockedLevels = currentLevelIndex + 2;
+            }
+            saveProgress();
+            
+            document.getElementById('completeTime').textContent = levelTime;
+            document.getElementById('finalShield').textContent = Math.max(0, Math.floor(target.health));
+            document.getElementById('progressLevel').textContent = currentLevelIndex + 1;
+            document.getElementById('cumulativeTime').textContent = cumulativeTime;
+            document.getElementById('stars').innerHTML = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+            
+            setTimeout(() => {
+                document.getElementById('levelComplete').style.display = 'block';
+            }, 500);
+        }
+
+        function restartLevel() {
+            retryCount++; // 增加重试次数
+            cumulativeTime = 0;
+            startLevel(currentLevelIndex);
+        }
+
+        function nextLevel() {
+            if (currentLevelIndex < LEVELS.length - 1) {
+                startLevel(currentLevelIndex + 1);
+            } else {
+                // 完成所有关卡
+                alert(`恭喜！全部通关！\n总用时: ${cumulativeTime}秒`);
+                saveToLeaderboard();
+                showMenu();
+            }
+        }
+
+        console.log('脚本开始加载');
+        console.log('Document readyState:', document.readyState);
+        
+
+        // 窗口大小改变时重新计算缩放
+        window.addEventListener('resize', function() {
+            if (gameState === 'playing' && currentLevelIndex >= 0) {
+                const level = LEVELS[currentLevelIndex];
+                const viewportWidth = window.innerWidth;
+                const viewportHeight = window.innerHeight;
+                const uiOffset = 200;
+                
+                const scaleX = (viewportWidth - 20) / level.canvasWidth;
+                const scaleY = (viewportHeight - uiOffset) / level.canvasHeight;
+                let scale = Math.min(scaleX, scaleY, 1);
+                scale = scale * 1.2; // 放大20%
+                
+                const container = document.getElementById('gameContainer');
+                container.style.transform = `translate(-50%, -50%) scale(${scale})`;
+            }
+        });
+
+        if (document.readyState === 'loading') {
+            console.log('等待DOM加载...');
+            document.addEventListener('DOMContentLoaded', function() {
+                console.log('DOM加载完成,执行init');
+                init();
+            });
+        } else {
+            console.log('DOM已就绪,立即执行init');
+            init();
+        }
+    </script>
+</body>
+</html>
